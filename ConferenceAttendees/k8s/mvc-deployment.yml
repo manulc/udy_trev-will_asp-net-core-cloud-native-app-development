@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: conferenceattendeesmvc
+  namespace: cloud-native-dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: conferenceattendeesmvc
+  template:
+    metadata:
+      labels:
+        app: conferenceattendeesmvc
+    spec:
+      containers:
+      - name: conferenceattendeesmvc
+        image: conferenceattendeesmvc:latest
+        # Nota: Por defecto, si la imagen tiene el tag "latest", siempre intenta obtener o descargar la imagen (imagePullPolicy: Always) del repositorio (por defecto, Docker Hub).
+        # En este caso, establecemos la política en "Never" y, por lo tanto, la imagen debe estar presente localmente porque nunca se descargará del repositorio.
+        imagePullPolicy: Never
+        env:
+        # Por defecto se utiliza el puerto 8080 para http.
+        # Nota: Podemos establecer las urls (hosts + puertos) de la aplicación usando la variable de entorno "ASPNETCORE_URLS" (Por ej: ENV ASPNETCORE_URLS=http://+:5089 -> Para http, o ENV ASPNETCORE_URLS=http://+:5089;https://+:5089 -> Para http y https).
+        # Nota: Podemos establecer los puertos de la aplicación usando las variables de entornos HTTP_PORTS (Por ej: ENV HTTP_PORTS=5089) y HTTPS_PORTS (Por ej: ENV HTTPS_PORTS=5089).
+        - name: HTTP_PORTS
+          value: "80"
+        # Variable de entorno que sobrescribe la propiedad "ApiUrl" del archivo de configuraciones "appsettings.json".
+        - name: ApiUrl
+          value: http://conferenceattendeesapi-svc
+        # Variable de entorno que sobrescribe la propiedad "Serilog.WriteTo[2].Args.serverUrl" del archivo de configuraciones "appsettings.json".
+        - name: Serilog__WriteTo__2__Args__serverUrl
+          value: http://conferenceseq-svc:5341
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: conferenceattendeesmvc-svc
+  namespace: cloud-native-dev
+spec:
+  selector:
+    app: conferenceattendeesmvc
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+    nodePort: 32002
+  type: NodePort

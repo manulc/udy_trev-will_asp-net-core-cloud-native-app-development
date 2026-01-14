@@ -1,0 +1,93 @@
+services:
+  conferenceattendees.api:
+    image: conferenceattendeesapi
+    build:
+      context: .
+      dockerfile: ConferenceAttendees.API/Dockerfile
+    environment:
+      # Por defecto se utiliza el puerto 8080 para http.
+      # Nota: Podemos establecer las urls (hosts + puertos) de la aplicación usando la variable de entorno "ASPNETCORE_URLS" (Por ej: ENV ASPNETCORE_URLS=http://+:5089 -> Para http, o ENV ASPNETCORE_URLS=http://+:5089;https://+:5089 -> Para http y https).
+      # Nota: Podemos establecer los puertos de la aplicación usando las variables de entornos HTTP_PORTS (Por ej: ENV HTTP_PORTS=5089) y HTTPS_PORTS (Por ej: ENV HTTPS_PORTS=5089).
+      - ASPNETCORE_URLS=http://*:5089
+    ports:
+      - "5089:5089"
+    depends_on:
+      mssql:
+        condition: service_healthy
+      seq_logs:
+        condition: service_started
+    networks:
+      - app-network
+        
+  conferenceattendees.mvc:
+    image: conferenceattendeesmvc
+    build:
+      context: .
+      dockerfile: ConferenceAttendees.MVC/Dockerfile
+    environment:
+      # Por defecto se utiliza el puerto 8080 para http.
+      # Nota: Podemos establecer las urls (hosts + puertos) de la aplicación usando la variable de entorno "ASPNETCORE_URLS" (Por ej: ENV ASPNETCORE_URLS=http://+:5089 -> Para http, o ENV ASPNETCORE_URLS=http://+:5089;https://+:5089 -> Para http y https).
+      # Nota: Podemos establecer los puertos de la aplicación usando las variables de entornos HTTP_PORTS (Por ej: ENV HTTP_PORTS=5089) y HTTPS_PORTS (Por ej: ENV HTTPS_PORTS=5089).
+      HTTP_PORTS: 5184
+    ports:
+      - "5184:5184"
+    depends_on:
+      - conferenceattendees.api
+    networks:
+      - app-network
+
+  mssql:
+    # Nota: Usamos una imagen personalizada para poder ejecutar un script sql que inicialice la base de datos.
+    image: conferenceattendeesmssql
+    build:
+      context: .
+      dockerfile: mssql/Dockerfile
+    ports:
+      - "1400:1433"
+    environment:
+      - SA_PASSWORD=P@ssword1
+      - ACCEPT_EULA=Y
+    volumes:
+      - sql-server-data:/var/opt/mssql
+    healthcheck:
+      # Comprueba si ha finalizado la ejecución del script "configure-db.sh" que crea la base de datos y la inicializa.
+      test: ["CMD-SHELL", "if [ ! -z $(pgrep 'configure-db.sh') ]; then exit 1; else exit 0; fi"]
+      interval: 40s
+      timeout: 5s
+      retries: 7
+    networks:
+      - app-network
+
+  seq_logs:
+    image: datalust/seq:2021.3
+    ports:
+      - "5342:80"
+    environment:
+      - ACCEPT_EULA=Y
+    networks:
+      - app-network
+
+  nginx:
+    image: nginx:1.25.5
+    ports:
+      #- "8083:8083" # Puerto para el caso de http (se comenta porque ahora usamos SSL).
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/certs-keys:/etc/ssl/private
+      - ./nginx/certs:/etc/ssl/certs
+    depends_on:
+      - conferenceattendees.mvc
+    networks:
+      app-network:
+        # En caso de que la comunicación interna del cliente MVC con la API se haga mediante https a través este servidor Nginx con SSL.
+        # En nuestro caso, dicha comunicación interna se hace directamente mediante http sin usar este servidor Nginx. Nginx con SSL solo lo usamos para el tráfico de red externo.
+        #aliases:
+         #- "api.conferenceattendees.com"
+
+volumes:
+  sql-server-data:
+
+networks:
+  app-network:
+    driver: bridge # Opcional porque es el tipo de red por defecto si no se indica.

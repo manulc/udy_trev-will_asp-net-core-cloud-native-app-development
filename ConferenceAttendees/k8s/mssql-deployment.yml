@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mssql
+  namespace: cloud-native-dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mssql
+  template:
+    metadata:
+      labels:
+        app: mssql
+    spec:
+      containers:
+      - name: mssql
+        image: conferenceattendeesmssql
+        # Nota: Por defecto, si la imagen tiene el tag "latest", siempre intenta obtener o descargar la imagen (imagePullPolicy: Always) del repositorio (por defecto, Docker Hub).
+        # En este caso, establecemos la política en "Never" y, por lo tanto, la imagen debe estar presente localmente porque nunca se descargará del repositorio.
+        imagePullPolicy: Never
+        env:
+         - name: ACCEPT_EULA
+           value: "Y"
+         - name: MSSQL_SA_PASSWORD
+           value: P@ssword1
+        ports:
+        - containerPort: 1433
+        volumeMounts:
+        - name: mssql-data
+          mountPath: /var/opt/mssql
+      volumes:
+      - name: mssql-data
+        persistentVolumeClaim:
+          claimName: mssql-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mssql-svc
+  namespace: cloud-native-dev
+spec:
+  selector:
+    app: mssql
+  ports:
+    - protocol: TCP
+      port: 1433
+      targetPort: 1433
+      nodePort: 31433
+  type: NodePort
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mssql-pvc
+  namespace: cloud-native-dev
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: hostpath
+  resources:
+    requests:
+      storage: 1Gi

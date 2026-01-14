@@ -1,0 +1,35 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress  
+  namespace: cloud-native-dev
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+      - api.conferenceattendees.com
+      secretName: api-tls
+    - hosts:
+      - conferenceattendeesmvc-svc
+      secretName: mvc-tls
+  rules:
+    - host: api.conferenceattendees.com
+      http:
+        paths:      
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: conferenceattendeesapi-svc
+                port: 
+                  number: 80
+    - host: conferenceattendees.com
+      http:
+        paths:      
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: conferenceattendeesmvc-svc
+                port: 
+                  number: 80

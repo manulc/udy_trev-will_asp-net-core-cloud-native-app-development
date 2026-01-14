@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: conferenceseq-app
+  namespace: cloud-native-dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: conferenceseq-app
+  template:
+    metadata:
+      labels:
+        app: conferenceseq-app
+    spec:
+      containers:
+        - name: conferenceseq-app
+          # Nota: Por defecto, si la imagen tiene un tag distinto a "latest", la imagen se descargará del repositorio (por defecto, Docker Hub) solo si no está presente localmente (imagePullPolicy: IfNotPresent).
+          image: datalust/seq:2021.3
+          ports:
+            #- containerPort: 5341
+            - containerPort: 80
+          env:
+            - name: ACCEPT_EULA
+              value: "Y"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: conferenceseq-svc
+  namespace: cloud-native-dev
+spec:
+  selector:
+    app: conferenceseq-app  
+  type: NodePort  
+  ports:
+    - protocol: TCP 
+      port: 5341
+      targetPort: 80  
+      nodePort: 31534
+#---
+#apiVersion: v1
+#kind: Service
+#metadata:
+  #name: conferenceseq-svc
+  #namespace: cloud-native-dev
+#spec:
+  #clusterIP: None # headless service
+  #selector:
+    #app: conferenceseq-app
+  #ports:
+    #- protocol: TCP
+      #port: 5341
+      #targetPort: 5341

@@ -1,0 +1,126 @@
+- Docker.
+
+docker image pull mcr.microsoft.com/mssql/server:2022-latest
+docker container run --name sql-server-2022 -d -p 1400:1433 -e "ACCEPT_EULA=Y" -e "SA_PASSWORD=P@ssword1" mcr.microsoft.com/mssql/server:2022-latest
+docker run --name seq -d -e ACCEPT_EULA=Y -p 5341:80 datalust/seq:2021.3
+
+Dockerfile generado automáticamente usando la opción "Containers: Add Docker Files to Workspace" de VS Code (requiere instalar el plugin "Container Tools" de Microsoft).
+
+- Dotnet.
+
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer [-v|--version] 8.0.22
+dotnet add package Microsoft.EntityFrameworkCore.Design [-v|--version] 8.0.22
+dotnet add package Microsoft.VisualStudio.Web.CodeGeneration.Design [-v|--version] 8.0.7
+dotnet add package Microsoft.EntityFrameworkCore.Tools [-v|--version] 8.0.22
+dotnet add package Serilog.AspNetCore [-v|--version] 8.0.1
+dotnet add package Serilog.Sinks.Seq [-v|--version] 7.0.0
+
+dotnet tool install [-g|--global] dotnet-ef
+dotnet tool install [-g|--global] Microsoft.dotnet-scaffold
+
+dotnet ef migrations add InitialMigration
+dotnet ef database update
+
+dotnet aspnet-codegenerator controller -name GendersController -async -api -m Gender -dc ApplicationDbContext -outDir Controllers
+dotnet aspnet-codegenerator controller -name JobRolesController -async -api -m JobRole -dc ApplicationDbContext -outDir Controllers
+dotnet aspnet-codegenerator controller -name ReferralSourcesController -async -api -m ReferralSource -dc ApplicationDbContext -outDir Controllers
+dotnet aspnet-codegenerator controller -name AttendeesController -async -api -m Attendee -dc ApplicationDbContext -outDir Controllers
+
+- Crea una imagen de Docker sin usar un archivo Dockerfile construyendo la aplicación para Producción (modo Release):
+dotnet publish --os linux --arch x64 /t:PublishContainer -c Release
+
+Nota: La opción "-c Release" es opcional porque es la configuración por defecto del comando "dotnet publish".
+Nota: La opción "/t:PublishContaine" es para indicar al comando "dotnet publish" que debe crear una imagen de Docker.
+Nota: Por defecto, se establece el puerto 8080 para http y https.
+
+En este caso, la imagen se creará para una arquitectura x64 y un SO Linux.
+El nombre de la imagen se obtiene de la etiqueta de XMl "ContainerRepository" que debe establecerse previamente en el archivo del proyecto ".csproj".
+
+- Genera un script sql a partir de los archivos de migraciones:
+dotnet ef migrations script --idempotent -o setup.sql
+
+La opción "--idempotent" agrega al script sql verificaciones de existencia de recursos antes de crearlos en la base de datos.
+
+Dicho comando se ha ejecutado sobre la raíz del proyecto "ConferenceAttendees.API", ya que es el proyecto que contiene
+el directorio de migraciones y, por lo tanto, es el proyecto que se conecta con la base de datos.
+
+- Nginx con SSL.
+
+- Generación de los certificados SSL para los servidores de la API y del cliente MVC:
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout api-cert.key -out api-cert.crt -config api-cert.conf -passin pass:P@ssword1
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout mvc-cert.key -out mvc-cert.crt -config mvc-cert.conf -passin pass:P@ssword1
+
+- Exportamos los certificados en formato pkcs12 (pide la contraseña de los certificados) para instalarlos en el equipo (PC):
+openssl pkcs12 -export -out api-cert.pfx -inkey api-cert.key -in api-cert.crt
+openssl pkcs12 -export -out mvc-cert.pfx -inkey mvc-cert.key -in mvc-cert.crt
+
+Nota: El servidor Ngnix está configurado para usar los nombres de dominio "api.conferenceattendees.com" (servidor API) y "conferenceattendees.com" (servidor MVC).
+Por lo tanto, dichos nombres de dominio deben establecerse en el archivo de hosts del sistema o equipo (En Windows, "C:\Windows\System32\drivers\etc\hosts"):
+127.0.0.1 api.conferenceattendees.com
+127.0.0.1 conferenceattendees.com
+
+- Kubernetes.
+
+- Instalación del dashboard de Kubernetes y acceso a la consola (opcional):
+Seguir los pasos indicados en el archivo "kube-admin-dashboard.md".
+
+kubectl apply -f namespace.yml
+kubectl get namespaces
+kubectl apply -f mssql-deployments.yml
+kubectl get deploy --namespace cloud-native-dev
+kubectl get pods --namespace cloud-native-dev
+kubectl describe pod mssql-576bb74c8b-6n5q7 --namespace cloud-native-dev
+kubectl logs -f mssql-576bb74c8b-6n5q7 -n cloud-native-dev
+kubectl get svc --namespace cloud-native-dev
+kubectl get all --namespace cloud-native-dev
+kubectl apply -f seq-deployments.yaml
+kubectl get deployments -n cloud-native-dev
+kubectl get services -n cloud-native-dev
+kubectl get pods -n cloud-native-dev
+kubectl describe pod conferenceseq-app-79f5bf99bd-n2rbq -n cloud-native-dev
+kubectl logs conferenceseq-app-79f5bf99bd-n2rbq -n cloud-native-dev
+kubectl apply -f api-deployment.yaml
+kubectl delete deploy/conferenceattendeesapi -n cloud-native-dev
+kubectl delete service conferenceseq -n cloud-native-dev
+kubectl apply -f mvc-deployment.yml
+kubectl scale deployment conferenceattendeesapi --replicas 2 -n cloud-native-dev
+kubectl delete all --all -n cloud-native-dev
+kubectl delete namespace cloud-native-dev
+kubectl get storageclass
+kubectl get pvc -n cloud-native-dev
+kubectl apply -f mssql-deployment.yml,seq-deployment.yaml,api-deployment.yaml,mvc-deployment.yml
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.14.0/deploy/static/provider/cloud/deploy.yaml (instala o despliega la versión 1.14.0 del
+controlador Ingress-Nginx)
+kubectl apply -f ingress-http.yaml
+kubectl get ingress --namespace cloud-native-dev
+kubectl delete ingress ingress --namespace cloud-native-dev
+kubectl create secret tls api-tls --namespace cloud-native-dev --key nginx\certs-keys\api-cert.key --cert nginx\certs\api-cert.crt (crea un recurso de tipo Secrets a partir de
+un certificado y su clave. Nota: Se han usando los mismos certificados y las mismas claves que en el apartado "Nginx")
+kubectl create secret tls mvc-tls --namespace cloud-native-dev --key nginx\certs-keys\mvc-cert.key --cert nginx\certs\mvc-cert.crt (crea un recurso de tipo Secrets a partir de
+un certificado y su clave. Nota: Se han usando los mismos certificados y las mismas claves que en el apartado "Nginx")
+kubectl get secrets --namespace cloud-native-dev
+kubectl describe secret api-tls --namespace cloud-native-dev
+kubectl describe secret mvc-tls --namespace cloud-native-dev
+kubectl apply -f ingress-tls.yaml
+kubectl scale deployment ingress-nginx-controller --replicas=0 -n ingress-nginx (una forma de parar la ejecución del controlador Nginx-Ingress).
+kubectl scale deployment ingress-nginx-controller --replicas=1 -n ingress-nginx (una forma de volver a ejecutar la el controlador Nginx-Ingress).
+kubectl apply -f . (crea los recursos o aplica los cambios de los archivos yaml o yml del directorio actual)
+kubectl delete -f . (elimina los recursos definidos en los archivos yaml o yml del directorio actual)
+
+- .NET Aspire (A partir de la versión 8 de .NET).
+
+- Actualiza los workloads:
+dotnet workload update
+
+- Instala el workload "Aspire":
+dotnet workload install aspire
+
+- Lista los workloads instalados (verificar que está Aspire en la lista):
+dotnet workload list
+
+- Crea una aplicación de tipo "Aspire Starter" llamado "CloudNative.Aspire.Sample" que utiliza Redis como caché:
+dotnet new aspire-starter --use-redis-cache --output CloudNative.Aspire.Sample
+
+El proyecto con sufijo "AppHost" es el proyecto principal que debe ejecutarse.
+
+Es necesario tener iniciado Docker antes de ejecutar la aplicación para que se creen los contenedores necesarios automáticamente.

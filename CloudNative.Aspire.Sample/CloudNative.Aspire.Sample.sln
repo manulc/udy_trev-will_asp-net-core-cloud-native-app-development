@@ -1,0 +1,42 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.8.0.0
+MinimumVisualStudioVersion = 17.8.0.0
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudNative.Aspire.Sample.AppHost", "CloudNative.Aspire.Sample.AppHost\CloudNative.Aspire.Sample.AppHost.csproj", "{036123B0-81E6-4A3A-B72B-B1481577BAF2}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudNative.Aspire.Sample.ServiceDefaults", "CloudNative.Aspire.Sample.ServiceDefaults\CloudNative.Aspire.Sample.ServiceDefaults.csproj", "{2BDA1B82-0EEC-4F5E-BD32-5B7420FB1C7D}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudNative.Aspire.Sample.ApiService", "CloudNative.Aspire.Sample.ApiService\CloudNative.Aspire.Sample.ApiService.csproj", "{744CEED8-CBDE-4625-8FF6-5099E1F2E268}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CloudNative.Aspire.Sample.Web", "CloudNative.Aspire.Sample.Web\CloudNative.Aspire.Sample.Web.csproj", "{B80D039C-9F02-4AC2-B45B-B006D74FE43E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{036123B0-81E6-4A3A-B72B-B1481577BAF2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{036123B0-81E6-4A3A-B72B-B1481577BAF2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{036123B0-81E6-4A3A-B72B-B1481577BAF2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{036123B0-81E6-4A3A-B72B-B1481577BAF2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2BDA1B82-0EEC-4F5E-BD32-5B7420FB1C7D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2BDA1B82-0EEC-4F5E-BD32-5B7420FB1C7D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2BDA1B82-0EEC-4F5E-BD32-5B7420FB1C7D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2BDA1B82-0EEC-4F5E-BD32-5B7420FB1C7D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{744CEED8-CBDE-4625-8FF6-5099E1F2E268}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{744CEED8-CBDE-4625-8FF6-5099E1F2E268}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{744CEED8-CBDE-4625-8FF6-5099E1F2E268}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{744CEED8-CBDE-4625-8FF6-5099E1F2E268}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B80D039C-9F02-4AC2-B45B-B006D74FE43E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B80D039C-9F02-4AC2-B45B-B006D74FE43E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B80D039C-9F02-4AC2-B45B-B006D74FE43E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B80D039C-9F02-4AC2-B45B-B006D74FE43E}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {3EEA4638-626B-410B-9413-70FE39137953}
+	EndGlobalSection
+EndGlobal

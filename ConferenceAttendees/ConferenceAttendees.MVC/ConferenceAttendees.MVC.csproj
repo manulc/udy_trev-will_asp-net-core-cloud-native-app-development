@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+	  <!-- Por defecto, para crear una imagen de Docker con el comando "dotnet publish", se utiliza como nombre de la imagen el nombre del proyecto. -->
+	  <!-- Opcionalmente, podemos establecer un nombre personalizado para la imagen de Docker usando esta etiqueta "ContainerRepository" -->
+	  <!-- Nota: Si el nombre tiene mayúsculas y puntos, como en este caso de ejemplo, se cambian por minúsculas y guiones normales respectivamente.-->
+	  <!-- <ContainerRepository>Conferenceattendees.MVC.DotNetPublish</ContainerRepository> -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.1" />
+    <PackageReference Include="Serilog.Sinks.Seq" Version="7.0.0" />
+  </ItemGroup>
+
+</Project>
